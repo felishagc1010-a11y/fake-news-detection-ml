@@ -1,0 +1,128 @@
+#include <iostream>
+#include <string>
+#include <vector>
+#include <unordered_set>
+#include <algorithm>
+#include <iomanip>
+
+// Structure to represent a News Article input
+struct NewsArticle {
+    std::string title;
+    std::string sourceDomain;
+    int sourceTrustScore;     // Range: 0 (Untrusted) to 100 (Highly Trusted)
+    int shareCount;           // Number of rapid shares
+    int botSharePercentage;   // % of shares originating from bot-like accounts (0 - 100)
+    std::string contentText;
+};
+
+class FakeNewsDetector {
+private:
+    // Keywords often associated with sensationalized or fake news content
+    std::unordered_set<std::string> sensationalKeywords = {
+        "shocking", "unbelievable", "secret", "miracle", "conspiracy",
+        "guaranteed", "proven", "exposed", "hoax", "urgent"
+    };
+
+    // Weights for each pillar (Total = 1.0)
+    const double WEIGHT_SOURCE = 0.40;
+    const double WEIGHT_SPREAD = 0.30;
+    const double WEIGHT_CONTENT = 0.30;
+
+    // Calculates the score based on domain trustworthiness
+    double evaluateSource(int trustScore) {
+        // Higher trust score = lower fakeness risk
+        return (100.0 - trustScore) / 100.0; 
+    }
+
+    // Calculates the score based on network propagation and viral behavior
+    double evaluateSpread(int shareCount, int botSharePercentage) {
+        double botRisk = botSharePercentage / 100.0;
+        
+        // High rapid shares with high bot participation increase overall spread risk
+        double shareRisk = (shareCount > 5000) ? 0.8 : (shareCount / 6250.0);
+        if (shareRisk > 1.0) shareRisk = 1.0;
+
+        return (botRisk * 0.7) + (shareRisk * 0.3);
+    }
+
+    // Calculates the score based on textual sentiment and trigger words
+    double evaluateContent(const std::string& text) {
+        std::string lowerText = text;
+        std::transform(lowerText.begin(), lowerText.end(), lowerText.begin(), ::tolower);
+
+        int keywordCount = 0;
+        for (const auto& word : sensationalKeywords) {
+            if (lowerText.find(word) != std::string::npos) {
+                keywordCount++;
+            }
+        }
+
+        // Normalize score between 0.0 and 1.0 based on keyword density
+        double contentRisk = keywordCount / 4.0;
+        return (contentRisk > 1.0) ? 1.0 : contentRisk;
+    }
+
+public:
+    void analyzeArticle(const NewsArticle& article) {
+        double sourceRisk = evaluateSource(article.sourceTrustScore);
+        double spreadRisk = evaluateSpread(article.shareCount, article.botSharePercentage);
+        double contentRisk = evaluateContent(article.contentText);
+
+        // Overall Weighted Fakeness Score (0.0 = Likely Real, 1.0 = Highly Likely Fake)
+        double totalFakenessScore = (sourceRisk * WEIGHT_SOURCE) +
+                                    (spreadRisk * WEIGHT_SPREAD) +
+                                    (contentRisk * WEIGHT_CONTENT);
+
+        // Print Analysis Results
+        std::cout << "\n============================================\n";
+        std::cout << "ARTICLE ANALYSIS: " << article.title << "\n";
+        std::cout << "============================================\n";
+        std::cout << std::fixed << std::setprecision(2);
+        std::cout << "Source Risk (" << WEIGHT_SOURCE * 100 << "% weight)  : " << sourceRisk * 100 << "%\n";
+        std::cout << "Spread Risk (" << WEIGHT_SPREAD * 100 << "% weight)  : " << spreadRisk * 100 << "%\n";
+        std::cout << "Content Risk (" << WEIGHT_CONTENT * 100 << "% weight) : " << contentRisk * 100 << "%\n";
+        std::cout << "--------------------------------------------\n";
+        std::cout << "TOTAL FAKENESS SCORE: " << totalFakenessScore * 100 << " / 100\n";
+
+        // Classification output
+        std::cout << "VERDICT: ";
+        if (totalFakenessScore >= 0.65) {
+            std::cout << "[HIGH RISK] Highly likely to be FAKE NEWS.\n";
+        } else if (totalFakenessScore >= 0.35) {
+            std::cout << "[MEDIUM RISK] SUSPICIOUS content. Fact-checking required.\n";
+        } else {
+            std::cout << "[LOW RISK] Likely REAL / Reliable news.\n";
+        }
+        std::cout << "============================================\n";
+    }
+};
+
+int main() {
+    FakeNewsDetector detector;
+
+    // Test Case 1: Likely Fake News
+    NewsArticle article1 = {
+        "SHOCKING MIRACLE! Secret cure exposed by doctors!",
+        "unverifiednewsblog.net",
+        20,      // Low trust score
+        12000,   // High share count
+        85,      // 85% bot activity
+        "Scientists exposure shocking secret miracle product that cures everything instantly!"
+    };
+
+    // Test Case 2: Likely Real News
+    NewsArticle article2 = {
+        "Central Bank announces interest rate adjustment",
+        "reuters.com",
+        95,      // High trust score
+        800,     // Normal share count
+        5,       // Low bot activity
+        "The central bank officially updated the economic forecast for the upcoming fiscal quarter."
+    };
+
+    // Run evaluations
+    detector.analyzeArticle(article1);
+    detector.analyzeArticle(article2);
+
+    return 0;
+}
