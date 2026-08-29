@@ -1,0 +1,8 @@
+body { font-family: Arial; background: #f0f2f5; display: flex; justify-content: center; padding-top: 40px; }
+.container { background: white; padding: 30px; border-radius: 15px; width: 95%; max-width: 600px; box-shadow: 0 10px 30px rgba(0,0,0,0.1); text-align: center; }
+textarea { width: 100%; height: 150px; padding: 12px; border-radius: 10px; border: 1px solid #ccc; margin-top: 15px; }
+button { background: #0066ff; color: white; border: none; padding: 12px 25px; border-radius: 8px; cursor: pointer; margin: 10px 5px; font-weight: bold; }
+.clear { background: #e5e7eb; color: #333; }
+#result { margin-top: 20px; font-weight: bold; }
+.real { background: #dcfce7; color: #166534; padding: 15px; border-radius: 10px; }
+.fake { background: #fee2e2; color: #991b1b; padding: 15px; border-radius: 10px; }
